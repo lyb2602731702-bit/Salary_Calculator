@@ -67,22 +67,36 @@ public class EarningsEngine {
         return morningWork + afternoonWork;
     }
 
-    /** 下班时间*/
-    public long getClosingTime (Calendar now){
+    /** 通用核心：当前时刻到「目标秒数」还差多少秒 */
+    private long getSecondsUntil(long targetSecond,Calendar now){
         int hour = now.get(Calendar.HOUR_OF_DAY);
         int minute = now.get(Calendar.MINUTE);
         int second = now.get(Calendar.SECOND);
-        //当前时刻距离今天0点的总秒
-        long currentSec = hour * 3600 + minute * 60 + second;
-
-        //固定基准
-        WorkDayRule rule = config.getWorkDayRule();
-        long endWork = rule.getEndSecond();
-
-        if(currentSec >= endWork){
+        long currentSec = hour *3600 + minute * 60 + second;
+        long secDiff = targetSecond - currentSec;
+        if(secDiff<0){
             return 0;
         }
-        return endWork - currentSec;
-
+        return secDiff;
     }
+    /** 距下班 */
+    public long getClosingTime(Calendar now) {
+        long endWork = config.getWorkDayRule().getEndSecond();
+        return getSecondsUntil(endWork,now);
+    }
+    /** 距上班 */
+    public long getStartWorkCountdown(Calendar now){
+        long startWork = config.getWorkDayRule().getStartSecond();
+        return getSecondsUntil(startWork,now);
+    }
+    //上班时间
+    public long getStartWorkSecond(){
+        return config.getWorkDayRule().getStartSecond();
+    }
+
+    public long getEndWorkSecond(){
+        return config.getWorkDayRule().getEndSecond();
+    }
+
+
 }

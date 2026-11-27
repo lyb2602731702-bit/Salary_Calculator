@@ -32,6 +32,6 @@ public class SalaryConfig {
     public double getHoursPerDay(){
         return hoursPerDay;
     }
-
+    /**工作作息*/
     public WorkDayRule getWorkDayRule(){return workDayRule;}
 }
