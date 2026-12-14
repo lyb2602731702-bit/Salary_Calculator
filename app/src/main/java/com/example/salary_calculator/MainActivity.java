@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.salary_calculator.calc.EarningsEngine;
 import com.example.salary_calculator.calc.SalaryConfig;
 import com.example.salary_calculator.calc.WorkDayRule;
+import com.example.salary_calculator.calc.WorkScheduleType;
 import com.example.salary_calculator.databinding.ActivityMainBinding;
 
 import java.util.Calendar;
@@ -83,18 +84,38 @@ public class MainActivity extends AppCompatActivity {
                 lunchEndHM[0], lunchEndHM[1],
                 endHM[0], endHM[1]
         );
-        SalaryConfig config = new SalaryConfig(monthlySalary,workDaysPerMonth,workHourPerDay,rule);
+        SalaryConfig config = new SalaryConfig(monthlySalary,workDaysPerMonth,workHourPerDay,rule, WorkScheduleType.SINGLE_REST);
         engine = new EarningsEngine(config);
     }
 
-    /** 更新文字*/
+    /** 刷新今日已赚金额和倒计时显示 */
     private void updateEarnedText(){
+        //更新收入
         double money = engine.getEarnedAmount(workedSeconds);
         String moneyText = String.format(Locale.CHINA,"¥%.2f",money);
         binding.tvEarned.setText(moneyText);
-
+        // 更新倒计时
         Calendar now = Calendar.getInstance();
-        long totalSeconds = engine.getClosingTime(now);
+        int hour = now.get(Calendar.HOUR_OF_DAY);  // 0~23
+        int minute = now.get(Calendar.MINUTE);
+        int second = now.get(Calendar.SECOND);
+        long currentSec = hour * 3600 + minute * 60 + second;
+
+        long start = engine.getStartWorkSecond();
+        long end = engine.getEndWorkSecond();
+        long totalSeconds;
+        if (start > currentSec){
+            binding.tvCountdownLabel.setText("距离上班");
+            totalSeconds = engine.getStartWorkCountdown(now);
+        }
+        else if (currentSec < end){
+            binding.tvCountdownLabel.setText("距离下班");
+            totalSeconds = engine.getClosingTime(now);
+        }
+        else {
+            binding.tvCountdownLabel.setText("下班咯");
+            totalSeconds = 0;
+        }
         int h = (int)(totalSeconds /3600);
         int m = (int)((totalSeconds % 3600) / 60);
         int s = (int)(totalSeconds % 60);
