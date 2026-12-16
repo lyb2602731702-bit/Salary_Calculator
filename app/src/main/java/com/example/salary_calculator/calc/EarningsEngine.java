@@ -35,6 +35,7 @@ public class EarningsEngine {
 
     /** 获取今天工作了多少秒*/
     public long getTodayWorkedSeconds(Calendar now){
+        if (!isWorkDay(now))return 0;
         int hour = now.get(Calendar.HOUR_OF_DAY);
         int minute = now.get(Calendar.MINUTE);
         int second = now.get(Calendar.SECOND);
@@ -88,6 +89,26 @@ public class EarningsEngine {
     public long getStartWorkCountdown(Calendar now){
         long startWork = config.getWorkDayRule().getStartSecond();
         return getSecondsUntil(startWork,now);
+    }
+    /**今天是否上班*/
+    public boolean isWorkDay(Calendar day){
+        int dayOfWeek = day.get(Calendar.DAY_OF_WEEK);
+        switch (config.getScheduleType()){
+            case DOUBLE_REST:
+                if (dayOfWeek == Calendar.SATURDAY || dayOfWeek ==Calendar.SUNDAY){
+                    return false;
+                }
+                return true;
+            case SINGLE_REST:
+                if(dayOfWeek == Calendar.SUNDAY){
+                    return false;
+                }
+                return true;
+            case BIG_SMALL_WEEK:
+                return true;
+            default:
+                return true;
+        }
     }
     //上班时间
     public long getStartWorkSecond(){

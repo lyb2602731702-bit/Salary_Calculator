@@ -141,6 +141,34 @@
             android:textSize="16sp"/>
     </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="周工作制"
+                android:textSize="16sp"
+                android:width="70dp"/>
+
+            <TextView
+                android:id="@+id/tv_schedule"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_edittext"
+                android:maxLines="1"
+                android:text="单休"
+                android:textColor="@color/settings_input_text"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp"
+                android:textSize="16sp"/>
+        </LinearLayout>
+
     <!-- 分割线 -->
     <View
         android:layout_width="match_parent"

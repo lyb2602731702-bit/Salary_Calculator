@@ -13,6 +13,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.salary_calculator.calc.WorkScheduleType;
 import com.example.salary_calculator.databinding.ActivitySettingsBinding;
 
 public class SettingsActivity extends AppCompatActivity {
@@ -35,8 +36,10 @@ public class SettingsActivity extends AppCompatActivity {
         setupTimePicker(binding.tvLunchStart);
         setupTimePicker(binding.tvLunchEnd);
         setupTimePicker(binding.tvEnd);
+        setupSchedulePicker(binding.tvSchedule);
     }
 
+    /**进设置页时*/
     private void loadSettings() {
         SharedPreferences sp = getSharedPreferences("salary_settings", MODE_PRIVATE);
         String start = sp.getString("start", "8:30");
@@ -53,36 +56,81 @@ public class SettingsActivity extends AppCompatActivity {
         binding.etMonthSalary.setText(pay);
         binding.etMonthWorking.setText(work);
         binding.etDayWorking.setText(hour);
+
+        String typeStr = sp.getString("schedule_type","SINGLE_REST");
+        WorkScheduleType type = WorkScheduleType.valueOf(typeStr);
+        //英文转枚举
+        if (type == WorkScheduleType.DOUBLE_REST) {
+            binding.tvSchedule.setText("双休");
+        } else if (type == WorkScheduleType.BIG_SMALL_WEEK) {
+            binding.tvSchedule.setText("大小周");
+        } else {
+            binding.tvSchedule.setText("单休");
+        }
     }
 
-    private void setupTimePicker(TextView target){
+    /**
+     * 点击弹出时间选择器
+     */
+    private void setupTimePicker(TextView target) {
         target.setOnClickListener(v -> {
-            // 1) 先读当前显示的 "8:30"，拆成小时、分钟，当作滚轮初始位置
-            String text = target.getText().toString().trim();
-            String[] parts = text.split(":");
-            int hour = Integer.parseInt(parts[0]);
-            int minute = Integer.parseInt(parts[1]);
-            // 2) 弹出系统时间选择器
-            new android.app.TimePickerDialog(
-                    this,
+                    // 1) 先读当前显示的 "8:30"，拆成小时、分钟，当作滚轮初始位置
+                    String text = target.getText().toString().trim();
+                    String[] parts = text.split(":");
+                    int hour = Integer.parseInt(parts[0]);
+                    int minute = Integer.parseInt(parts[1]);
+                    // 2) 弹出系统时间选择器
+                    new android.app.TimePickerDialog(
+                            this,
 
-                    //(view,hourOfDay,minute1) -> {}：Lambda，时间选中回调
-                    (view,hourOfDay,minute1) ->{
+                            //(view,hourOfDay,minute1) -> {}：Lambda，时间选中回调
+                            (view, hourOfDay, minute1) -> {
 
-                        // 3) 用户选完：拼回 "8:30" 显示到 TextView
-                        String newText = hourOfDay + ":" + String.format("%02d", minute1);
+                                // 3) 用户选完：拼回 "8:30" 显示到 TextView
+                                String newText = hourOfDay + ":" + String.format("%02d", minute1);
 
-                        // 上面分钟用了补零；小时你也可以同样补零，先能跑即可
-                        target.setText(newText);
-                    },
-                    hour,
-                    minute,
-                    true// true = 24 小时制
-            ).show();
+                                // 上面分钟用了补零；小时你也可以同样补零，先能跑即可
+                                target.setText(newText);
+                            },
+                            hour,
+                            minute,
+                            true// true = 24 小时制
+                    ).show();
                 }
         );
     }
 
+    /**
+     * 点击弹出选择框
+     */
+    private void setupSchedulePicker(TextView target) {
+        target.setOnClickListener(v -> {
+                    String[] names = {"双休", "单休", "大小周"};
+                    WorkScheduleType[] types = {
+                            WorkScheduleType.DOUBLE_REST,
+                            WorkScheduleType.SINGLE_REST,
+                            WorkScheduleType.BIG_SMALL_WEEK,
+                    };
+                        String current = target.getText().toString().trim();
+                        // 先找出当前文字对应下标：如果等于 names[i] 就记住 i，找不到默认 1（单休）
+                        int checked = 1;
+                        for (int i = 0; i < names.length;i++){
+                            if (names[i].equals(current)){
+                                checked = i;
+                            }
+                        }
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle("选择工作制度")
+                                //① 选项列表② 默认选中第几项（下标）③ 用户点选项后的回调接口；
+                                .setSingleChoiceItems(names,checked,(dialog,which) ->{
+                                    target.setText(names[which]);
+                                    dialog.dismiss();
+                                }).show();
+                }
+        );
+    }
+
+    /**保存按钮*/
     private void setupSaveButton() {
         SharedPreferences sp = getSharedPreferences("salary_settings", MODE_PRIVATE);
         binding.btnSave.setOnClickListener(v -> {
@@ -93,6 +141,18 @@ public class SettingsActivity extends AppCompatActivity {
                     String pay = binding.etMonthSalary.getText().toString().trim();
                     String work = binding.etMonthWorking.getText().toString().trim();
                     String hour = binding.etDayWorking.getText().toString().trim();
+                    //将中文翻译成键值
+                    String currentName = binding.tvSchedule.getText().toString().trim();
+                    String[] names = {"双休","单休","大小周"};
+                    WorkScheduleType[] types = {WorkScheduleType.DOUBLE_REST,WorkScheduleType.SINGLE_REST,WorkScheduleType.BIG_SMALL_WEEK};
+                    //默认单休
+                    WorkScheduleType scheduleType = WorkScheduleType.SINGLE_REST;
+                    for (int i = 0;i < names.length; i++){
+                        if(names[i].equals(currentName)){
+                            scheduleType = types[i];
+                            break;
+                        }
+                    }
 
                     if (!isValidTime(start)
                             || !isValidTime(lunchStart)
@@ -110,7 +170,8 @@ public class SettingsActivity extends AppCompatActivity {
                             .putString("end", end)
                             .putString("pay", pay)
                             .putString("work", work)
-                            .putString("hour",hour)
+                            .putString("hour", hour)
+                            .putString("schedule_type",scheduleType.name())
                             .apply();   // 异步写入，常用这个
                     finish();
                 }

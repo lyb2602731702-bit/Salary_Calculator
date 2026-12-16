@@ -38,6 +38,7 @@ public class SalaryConfig {
     /**工作作息*/
     public WorkDayRule getWorkDayRule(){return workDayRule;}
 
+    /** 周工作制*/
     public WorkScheduleType getScheduleType() {
         return scheduleType;
     }
