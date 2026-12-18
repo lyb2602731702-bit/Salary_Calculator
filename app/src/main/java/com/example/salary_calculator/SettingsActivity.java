@@ -1,7 +1,5 @@
 package com.example.salary_calculator;
 
-import static android.app.ProgressDialog.show;
-
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.TextView;
@@ -48,14 +46,13 @@ public class SettingsActivity extends AppCompatActivity {
         String end = sp.getString("end", "18:00");
         String pay = sp.getString("pay", "8000");
         String work = sp.getString("work", "26");
-        String hour = sp.getString("hour", "8");
         binding.tvStart.setText(start);
         binding.tvLunchStart.setText(lunchStart);
         binding.tvLunchEnd.setText(lunchEnd);
         binding.tvEnd.setText(end);
         binding.etMonthSalary.setText(pay);
         binding.etMonthWorking.setText(work);
-        binding.etDayWorking.setText(hour);
+        refreshDailyHours();
 
         String typeStr = sp.getString("schedule_type","SINGLE_REST");
         WorkScheduleType type = WorkScheduleType.valueOf(typeStr);
@@ -91,6 +88,8 @@ public class SettingsActivity extends AppCompatActivity {
 
                                 // 上面分钟用了补零；小时你也可以同样补零，先能跑即可
                                 target.setText(newText);
+                                // 任何时间改动后，重新计算每日工作小时
+                                refreshDailyHours();
                             },
                             hour,
                             minute,
@@ -124,6 +123,14 @@ public class SettingsActivity extends AppCompatActivity {
                                 //① 选项列表② 默认选中第几项（下标）③ 用户点选项后的回调接口；
                                 .setSingleChoiceItems(names,checked,(dialog,which) ->{
                                     target.setText(names[which]);
+                                    // 切换工作制时，自动填入推荐的月工作天数（仍允许手动改）
+                                    if (types[which] == WorkScheduleType.DOUBLE_REST) {
+                                        binding.etMonthWorking.setText("21.75");
+                                    } else if (types[which] == WorkScheduleType.BIG_SMALL_WEEK) {
+                                        binding.etMonthWorking.setText("24");
+                                    } else {
+                                        binding.etMonthWorking.setText("26");
+                                    }
                                     dialog.dismiss();
                                 }).show();
                 }
@@ -140,7 +147,6 @@ public class SettingsActivity extends AppCompatActivity {
                     String end = binding.tvEnd.getText().toString().trim();
                     String pay = binding.etMonthSalary.getText().toString().trim();
                     String work = binding.etMonthWorking.getText().toString().trim();
-                    String hour = binding.etDayWorking.getText().toString().trim();
                     //将中文翻译成键值
                     String currentName = binding.tvSchedule.getText().toString().trim();
                     String[] names = {"双休","单休","大小周"};
@@ -170,12 +176,29 @@ public class SettingsActivity extends AppCompatActivity {
                             .putString("end", end)
                             .putString("pay", pay)
                             .putString("work", work)
-                            .putString("hour", hour)
                             .putString("schedule_type",scheduleType.name())
                             .apply();   // 异步写入，常用这个
                     finish();
                 }
         );
+    }
+
+    /** 根据当前选择的四个时间点，计算每天实际工作小时并显示（下班-上班-午休） */
+    private void refreshDailyHours() {
+        int startSec = parseTimeToSecond(binding.tvStart.getText().toString().trim());
+        int lunchStartSec = parseTimeToSecond(binding.tvLunchStart.getText().toString().trim());
+        int lunchEndSec = parseTimeToSecond(binding.tvLunchEnd.getText().toString().trim());
+        int endSec = parseTimeToSecond(binding.tvEnd.getText().toString().trim());
+        double hours = ((lunchStartSec - startSec) + (endSec - lunchEndSec)) / 3600.0;
+        // 去掉多余的 0：例如 8.0 显示为 8，7.5 显示为 7.5
+        binding.etDayWorking.setText(new java.text.DecimalFormat("0.##").format(hours));
+    }
+
+    private int parseTimeToSecond(String text) {
+        String[] parts = text.split(":");
+        int h = Integer.parseInt(parts[0]);
+        int m = Integer.parseInt(parts[1]);
+        return h * 3600 + m * 60;
     }
 
     private boolean isValidTime(String text) {

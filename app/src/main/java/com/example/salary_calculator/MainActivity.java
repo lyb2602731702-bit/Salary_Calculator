@@ -67,14 +67,12 @@ public class MainActivity extends AppCompatActivity {
         String end = sp.getString("end", "18:00");
         String pay = sp.getString("pay","8000");
         String work = sp.getString("work","26");
-        String hour = sp.getString("hour","8");
 
         String typeStr = sp.getString("schedule_type", "SINGLE_REST");
         WorkScheduleType scheduleType = WorkScheduleType.valueOf(typeStr);
 
         double monthlySalary = Double.parseDouble(pay);
         double workDaysPerMonth = Double.parseDouble(work);
-        double workHourPerDay = Double.parseDouble(hour);
 
         int[] startHM = parseHourMinute(start);
         int[] lunchStartHM = parseHourMinute(lunchStart);
@@ -88,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
                 endHM[0], endHM[1]
         );
         //把配置交给引擎
-        SalaryConfig config = new SalaryConfig(monthlySalary,workDaysPerMonth,workHourPerDay,rule, scheduleType);
+        SalaryConfig config = new SalaryConfig(monthlySalary,workDaysPerMonth,rule, scheduleType);
         engine = new EarningsEngine(config);
     }
 

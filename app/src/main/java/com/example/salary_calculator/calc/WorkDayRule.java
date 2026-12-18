@@ -40,6 +40,17 @@ public class WorkDayRule {
     }
 
     /**
+     * 根据上下班和午休时间，自动算出「每天实际工作多少秒」。
+     * 公式：(下班 - 上班) - (午休结束 - 午休开始)
+     * 例如 8:30~18:00 共 9.5 小时，减去 1.5 小时午休 = 8 小时 = 28800 秒。
+     */
+    public long getWorkSecondsPerDay(){
+        long morningSeconds = lunchStartSecond - startSecond;
+        long afternoonSeconds = endSecond - lunchEndSecond;
+        return morningSeconds + afternoonSeconds;
+    }
+
+    /**
      * 用「时、分」创建一整套作息，避免自己手算 30600 这种秒数。
      * 参数顺序：上班 → 午休开始 → 午休结束 → 下班。
      * 例：of(8, 30, 12, 0, 13, 30, 18, 0)
