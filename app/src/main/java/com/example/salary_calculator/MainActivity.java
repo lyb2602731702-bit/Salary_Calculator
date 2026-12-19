@@ -41,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
         });
         startTicking();
         init();
+
     }
 
     private void init(){
@@ -48,6 +49,8 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
+        Intent serviceIntent = new Intent(this,SalaryService.class);
+        androidx.core.content.ContextCompat.startForegroundService(this,serviceIntent);
     }
 
     /**
